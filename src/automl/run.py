@@ -51,7 +51,11 @@ def flaml(Xtr, ytr, Xte, yte, budget: float, seed: int = 0) -> tuple[dict, AutoM
               eval_method="holdout", split_ratio=0.2, seed=seed, verbose=0, n_jobs=2, mlflow_logging=False)
     test_auc = roc_auc_score(yte, a.predict_proba(Xte)[:, 1])
     return {"model": f"FLAML, {budget:g}s", "seconds": round(time.perf_counter() - t, 1),
-            "best_estimator": a.best_estimator, "trials": len(a.config_history),
+            "best_estimator": a.best_estimator,
+            # config_history only holds the improvements; the per-learner counters hold every trial
+            "trials": int(sum(getattr(a, "_iter_per_learner", {}).values())) or None,
+            "improvements": len(a.config_history),
+            "best_found_after_s": round(float(getattr(a, "_time_taken_best_iter", float("nan"))), 1),
             "validation_auc": round(1 - a.best_loss, 4), "test_auc": round(test_auc, 4)}, a
 
 
